@@ -628,7 +628,7 @@
       "slideLabel": "{index}. sticker"
     }
   },
-  "Sunum": {
+  "Deck": {
     "indexTitle": "Sunumlar",
     "indexIntro": "YTÜ Blockchain Topluluğu'nun paylaştığı sunumlar. Her biri tarayıcıda açılır ya da PDF olarak indirilebilir.",
     "open": "Aç",

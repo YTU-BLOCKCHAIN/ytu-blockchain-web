@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowUpRight, Download } from 'lucide-react';
 
 import { Logo } from '@/components/logo';
-import { DeckViewer } from '@/components/sunum/deck-viewer';
+import { DeckViewer } from '@/components/deck/deck-viewer';
 import { ogLocales, siteConfig } from '@/lib/site';
 import {
   type Deck,
@@ -14,11 +14,11 @@ import {
   deckSlidePath,
   decks,
   INDEX_LOCALE,
-} from '@/lib/sunum';
+} from '@/lib/decks';
 
 /**
- * `/sunum` (liste) ve `/sunum/<slug>` (tek deck). Hepsi build'de üretiliyor;
- * kayıtlı olmayan bir adres 404. Deck eklemek: `docs/sunum.md`.
+ * `/deck` (liste) ve `/deck/<slug>` (tek deck). Hepsi build'de üretiliyor;
+ * kayıtlı olmayan bir adres 404. Deck eklemek: `docs/deck.md`.
  */
 export function generateStaticParams(): { slug: string[] }[] {
   return [{ slug: [] }, ...decks.map((deck) => ({ slug: [deck.slug] }))];
@@ -56,13 +56,13 @@ export async function generateMetadata({
   if (!deck) {
     const t = await getTranslations({
       locale: INDEX_LOCALE,
-      namespace: 'Sunum',
+      namespace: 'Deck',
     });
     return {
       metadataBase: new URL(siteConfig.url),
       title: { absolute: `${t('indexTitle')} · ${siteConfig.name}` },
       description: t('indexIntro'),
-      alternates: { canonical: '/sunum' },
+      alternates: { canonical: '/deck' },
       robots,
     };
   }
@@ -104,7 +104,7 @@ const actionClass =
   'focus-visible:ring-ring inline-flex h-9 items-center gap-2 border border-foreground/15 px-3 text-sm font-medium transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:outline-none';
 
 async function DeckPage({ deck }: { deck: Deck }) {
-  const t = await getTranslations({ locale: deck.lang, namespace: 'Sunum' });
+  const t = await getTranslations({ locale: deck.lang, namespace: 'Deck' });
   const pair = deck.pair ? deckBySlug(deck.pair) : undefined;
   const slides = Array.from({ length: deck.pages }, (_, i) => ({
     src: deckSlidePath(deck, i + 1),
@@ -163,7 +163,7 @@ async function DeckPage({ deck }: { deck: Deck }) {
 }
 
 async function IndexPage() {
-  const t = await getTranslations({ locale: INDEX_LOCALE, namespace: 'Sunum' });
+  const t = await getTranslations({ locale: INDEX_LOCALE, namespace: 'Deck' });
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:px-6">
@@ -224,7 +224,7 @@ async function IndexPage() {
   );
 }
 
-export default async function SunumPage({ params }: { params: Params }) {
+export default async function DeckRoute({ params }: { params: Params }) {
   const deck = await resolve(params);
   if (deck === null) notFound();
   return deck ? <DeckPage deck={deck} /> : <IndexPage />;

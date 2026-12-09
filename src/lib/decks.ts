@@ -1,11 +1,11 @@
 import type { Locale } from 'next-intl';
 
-import rawDecks from '../../content/sunum.json';
+import rawDecks from '../../content/decks.json';
 
 /**
- * `/sunum` altındaki deck'ler. Kayıtlar `content/sunum.json`da, dosyalar
- * `public/sunum/<slug>/` altında; ikisini de `scripts/sunum-ekle.mjs` üretir
- * (bkz. `docs/sunum.md`). Dosya elle düzenlenebildiği için burada doğrulanıyor:
+ * `/deck` altındaki deck'ler. Kayıtlar `content/decks.json`da, dosyalar
+ * `public/deck/<slug>/` altında; ikisini de `scripts/deck-ekle.mjs` üretir
+ * (bkz. `docs/deck.md`). Dosya elle düzenlenebildiği için burada doğrulanıyor:
  * sayfalar statik üretildiğinden hatalı bir kayıt build'i kırar ve canlıya
  * çıkamaz.
  */
@@ -14,7 +14,7 @@ export type Deck = {
   lang: Locale;
   title: string;
   description: string;
-  /** `public/sunum/<slug>/` altındaki PDF'in adı. */
+  /** `public/deck/<slug>/` altındaki PDF'in adı. */
   file: string;
   pages: number;
   /** Slayt görsellerinin piksel boyutu. */
@@ -26,13 +26,13 @@ export type Deck = {
 
 function invalid(index: number, field: string): never {
   throw new Error(
-    `content/sunum.json: ${index + 1}. kayıtta "${field}" alanı eksik ya da hatalı.`,
+    `content/decks.json: ${index + 1}. kayıtta "${field}" alanı eksik ya da hatalı.`,
   );
 }
 
 function parse(raw: unknown): Deck[] {
   if (!Array.isArray(raw))
-    throw new Error('content/sunum.json bir liste olmalı.');
+    throw new Error('content/decks.json bir liste olmalı.');
 
   const decks = raw.map((item, index): Deck => {
     const d = item as Record<string, unknown>;
@@ -67,7 +67,7 @@ function parse(raw: unknown): Deck[] {
 
   const slugs = new Set(decks.map((deck) => deck.slug));
   if (slugs.size !== decks.length)
-    throw new Error('content/sunum.json: aynı slug iki kez kullanılmış.');
+    throw new Error('content/decks.json: aynı slug iki kez kullanılmış.');
   decks.forEach((deck, index) => {
     if (deck.pair && !slugs.has(deck.pair)) invalid(index, 'pair');
   });
@@ -77,7 +77,7 @@ function parse(raw: unknown): Deck[] {
 
 export const decks: Deck[] = parse(rawDecks);
 
-/** Liste sayfasının (`/sunum`) dili. Kulübün kendi dili; deck sayfaları kendi dilinde. */
+/** Liste sayfasının (`/deck`) dili. Kulübün kendi dili; deck sayfaları kendi dilinde. */
 export const INDEX_LOCALE: Locale = 'tr';
 
 export function deckBySlug(slug: string): Deck | undefined {
@@ -85,14 +85,14 @@ export function deckBySlug(slug: string): Deck | undefined {
 }
 
 export function deckPath(deck: Deck): string {
-  return `/sunum/${deck.slug}`;
+  return `/deck/${deck.slug}`;
 }
 
 export function deckPdfPath(deck: Deck): string {
-  return `/sunum/${deck.slug}/${deck.file}`;
+  return `/deck/${deck.slug}/${deck.file}`;
 }
 
-/** 1'den başlayan sayfa numarasının görsel adresi (`/sunum/x/03.jpg`). */
+/** 1'den başlayan sayfa numarasının görsel adresi (`/deck/x/03.jpg`). */
 export function deckSlidePath(deck: Deck, page: number): string {
-  return `/sunum/${deck.slug}/${String(page).padStart(2, '0')}.jpg`;
+  return `/deck/${deck.slug}/${String(page).padStart(2, '0')}.jpg`;
 }

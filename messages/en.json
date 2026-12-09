@@ -628,7 +628,7 @@
       "slideLabel": "Sticker {index}"
     }
   },
-  "Sunum": {
+  "Deck": {
     "indexTitle": "Decks",
     "indexIntro": "Decks shared by YTU Blockchain. Each one opens in the browser or can be downloaded as a PDF.",
     "open": "Open",

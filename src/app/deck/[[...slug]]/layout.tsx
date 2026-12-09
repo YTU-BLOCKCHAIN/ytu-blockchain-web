@@ -2,19 +2,19 @@ import { notFound } from 'next/navigation';
 
 import { Analytics } from '@/components/analytics';
 import { bodyFont, displayFont } from '@/fonts';
-import { deckBySlug, INDEX_LOCALE } from '@/lib/sunum';
+import { deckBySlug, INDEX_LOCALE } from '@/lib/decks';
 
 import '../../globals.css';
 
 /**
- * `/sunum` kendi kök layout'u (bkz. `app/links` — projede `app/layout.tsx`
+ * `/deck` kendi kök layout'u (bkz. `app/links` — projede `app/layout.tsx`
  * yok). Sayfa bilerek site kabuğunun dışında: deck linki bir sponsora mail ya
  * da mesajla gidiyor, açılan ekranda yalnızca deck olsun diye.
  *
- * Dil next-intl'den değil deck'in kendisinden geliyor: `/sunum/partnership-deck`
- * İngilizce bir deck, adresinde dil öneki yok. Liste sayfası (`/sunum`) Türkçe.
+ * Dil next-intl'den değil deck'in kendisinden geliyor: `/deck/partnership-deck`
+ * İngilizce bir deck, adresinde dil öneki yok. Liste sayfası (`/deck`) Türkçe.
  */
-export default async function SunumLayout({
+export default async function DeckLayout({
   children,
   params,
 }: {

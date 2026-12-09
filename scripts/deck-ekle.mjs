@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * Bir PDF deck'i `ytublockchain.com/sunum/<slug>` adresinde yayına hazırlar.
+ * Bir PDF deck'i `ytublockchain.com/deck/<slug>` adresinde yayına hazırlar.
  *
- *   npm run sunum:ekle -- <dosya.pdf> --slug is-birligi-dosyasi --lang tr \
+ *   npm run deck:ekle -- <dosya.pdf> --slug is-birligi-dosyasi --lang tr \
  *     --title "İş Birliği Dosyası 2026–2027" [--description "..."] \
  *     [--pair partnership-deck]
  *
  * Yaptıkları:
- *   1. PDF'i `public/sunum/<slug>/` altına kopyalar (indirme düğmesi bunu verir).
+ *   1. PDF'i `public/deck/<slug>/` altına kopyalar (indirme düğmesi bunu verir).
  *   2. Her sayfayı JPEG'e çevirir (`01.jpg`, `02.jpg`, ...). Tarayıcıdaki
  *      slayt görünümü bu görselleri gösterir; PDF gömmek telefonlarda (iOS)
  *      yalnızca ilk sayfayı gösteriyordu.
- *   3. `content/sunum.json` içindeki kaydı ekler ya da günceller. Aynı slug
+ *   3. `content/decks.json` içindeki kaydı ekler ya da günceller. Aynı slug
  *      ile tekrar çalıştırmak eski görselleri silip yenisini koyar, adres
  *      değişmez: paylaşılmış linkler güncel deck'i açmaya devam eder.
  *
@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const manifestPath = join(root, 'content', 'sunum.json');
+const manifestPath = join(root, 'content', 'decks.json');
 
 /** Görsel genişliği. 16:9 bir deck için 1600×900; dizüstü ekranda net, dosya küçük. */
 const IMAGE_WIDTH = 1600;
@@ -97,7 +97,7 @@ if (!pages || !size) fail('PDF okunamadı (sayfa sayısı ya da boyutu yok).');
 const height = Math.round((IMAGE_WIDTH * Number(size[2])) / Number(size[1]));
 
 // Klasörü sıfırdan kur: eski sürümün fazla sayfaları ortada kalmasın.
-const outDir = join(root, 'public', 'sunum', slug);
+const outDir = join(root, 'public', 'deck', slug);
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 copyFileSync(pdfPath, join(outDir, fileName));
@@ -156,7 +156,7 @@ next.sort((a, b) => a.slug.localeCompare(b.slug));
 writeFileSync(manifestPath, `${JSON.stringify(next, null, 2)}\n`);
 
 console.log(
-  `\n✓ /sunum/${slug} hazır: ${pages} slayt, PDF ${fileName}.\n` +
-    `  Yerelde bak: npm run dev → http://localhost:3000/sunum/${slug}\n` +
+  `\n✓ /deck/${slug} hazır: ${pages} slayt, PDF ${fileName}.\n` +
+    `  Yerelde bak: npm run dev → http://localhost:3000/deck/${slug}\n` +
     `  Yayına almak için dalı commit'leyip dev'e PR aç (CONTRIBUTING.md).\n`,
 );
