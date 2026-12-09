@@ -391,6 +391,22 @@
     --color-destructive: var(--color-red-200);
   }
 
+  /* Void — deck görüntüleyicisinin sahnesi (`/deck`). Slaytın kendi mavisi ve
+     beyazı koyu zeminde kenarıyla birlikte okunur; beyaz zeminde slaytın
+     beyaz bölümleri sayfayla birleşip slayt kesilmiş gibi görünüyordu. */
+  .surface-void {
+    background-color: var(--brand-void);
+    color: var(--brand-ink);
+    --color-background: var(--brand-void);
+    --color-foreground: var(--brand-ink);
+    --color-primary: var(--brand-ink);
+    --color-muted-foreground: rgb(255 255 255 / 0.7);
+    --color-border: rgb(255 255 255 / 0.2);
+    --color-action: var(--brand-signal);
+    --color-action-foreground: var(--brand-ink);
+    --color-ring: var(--brand-signal);
+  }
+
   /* Postlardaki beyaz bilgi bandı — mavi yüzeyin içinde beyaz şerit. */
   .surface-paper {
     background-color: var(--brand-ink);

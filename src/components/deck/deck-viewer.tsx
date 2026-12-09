@@ -11,7 +11,7 @@ import {
 
 import { cn } from '@/lib/utils';
 
-type Slide = { src: string; alt: string };
+type Slide = { src: string; srcSet: string; alt: string };
 
 const noop = () => () => {};
 
@@ -157,19 +157,31 @@ export function DeckViewer({
             role="group"
             aria-roledescription="slide"
             aria-label={slide.alt}
-            className="flex w-full shrink-0 snap-center items-center justify-center p-3 sm:p-6"
+            className="flex w-full shrink-0 snap-center items-center justify-center p-3 [container-type:size] sm:p-6"
           >
-            {/* Düz `<img>`: dosyalar zaten boyutlandırılmış statik JPEG'ler,
+            {/* Görselin kutusu slaytın kendisi kadar: genişlik, alanın
+                genişliği ile yüksekliğinden çıkan genişliğin küçüğü (`cq`
+                birimleri bu kutunun iç ölçüsü). `object-contain` ile tam alan
+                kaplayan bir kutu, oran farklı olunca slaytın yanında boşluk
+                bırakıyor ve slayt kesilmiş gibi görünüyordu.
+
+                Düz `<img>`: dosyalar zaten boyutlandırılmış statik JPEG'ler,
                 görsel optimizasyonundan geçirmenin kazancı yok. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={slide.src}
+              srcSet={slide.srcSet}
+              sizes="100vw"
               alt={slide.alt}
               width={width}
               height={height}
               loading={index < 2 ? 'eager' : 'lazy'}
               decoding="async"
-              className="h-full w-full object-contain"
+              style={{
+                width: `min(100cqw, calc(100cqh * ${width} / ${height}))`,
+                aspectRatio: `${width} / ${height}`,
+              }}
+              className="h-auto max-w-none shadow-[0_0_0_1px_rgb(255_255_255/0.08)]"
             />
           </div>
         ))}

@@ -39,8 +39,14 @@ import { parseArgs } from 'node:util';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = join(root, 'content', 'decks.json');
 
-/** Görsel genişliği. 16:9 bir deck için 1600×900; dizüstü ekranda net, dosya küçük. */
+/**
+ * Her sayfa iki genişlikte üretilir: `01.jpg` (1600 px, telefon ve normal
+ * ekran) ve `01-2400.jpg` (büyük ve yüksek yoğunluklu ekranlar). Tarayıcı
+ * `srcset` ile ekranına uyanı seçer; tek 1600 px görsel 2560 px'lik bir
+ * ekranda büyütülüp bulanıklaşıyordu.
+ */
 const IMAGE_WIDTH = 1600;
+const LARGE_WIDTH = 2400;
 
 function fail(message) {
   console.error(`\n✗ ${message}\n`);
@@ -102,31 +108,36 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 copyFileSync(pdfPath, join(outDir, fileName));
 
-run('pdftoppm', [
-  '-jpeg',
-  '-jpegopt',
-  'quality=82,optimize=y,progressive=y',
-  '-scale-to-x',
-  String(IMAGE_WIDTH),
-  '-scale-to-y',
-  '-1',
-  pdfPath,
-  join(outDir, 'sayfa'),
-]);
+for (const [width, suffix, quality] of [
+  [IMAGE_WIDTH, '', 82],
+  [LARGE_WIDTH, `-${LARGE_WIDTH}`, 78],
+]) {
+  run('pdftoppm', [
+    '-jpeg',
+    '-jpegopt',
+    `quality=${quality},optimize=y,progressive=y`,
+    '-scale-to-x',
+    String(width),
+    '-scale-to-y',
+    '-1',
+    pdfPath,
+    join(outDir, 'sayfa'),
+  ]);
 
-// pdftoppm sıfır dolgusunu sayfa sayısına göre seçiyor (`sayfa-1`, `sayfa-01`);
-// adresler her zaman iki haneli olsun.
-const rendered = readdirSync(outDir)
-  .filter((name) => name.startsWith('sayfa-') && name.endsWith('.jpg'))
-  .sort((a, b) => Number(/\d+/.exec(a)[0]) - Number(/\d+/.exec(b)[0]));
-if (rendered.length !== pages)
-  fail(`${pages} sayfa bekleniyordu, ${rendered.length} görsel üretildi.`);
-rendered.forEach((name, i) => {
-  renameSync(
-    join(outDir, name),
-    join(outDir, `${String(i + 1).padStart(2, '0')}.jpg`),
-  );
-});
+  // pdftoppm sıfır dolgusunu sayfa sayısına göre seçiyor (`sayfa-1`,
+  // `sayfa-01`); adresler her zaman iki haneli olsun.
+  const rendered = readdirSync(outDir)
+    .filter((name) => name.startsWith('sayfa-') && name.endsWith('.jpg'))
+    .sort((a, b) => Number(/\d+/.exec(a)[0]) - Number(/\d+/.exec(b)[0]));
+  if (rendered.length !== pages)
+    fail(`${pages} sayfa bekleniyordu, ${rendered.length} görsel üretildi.`);
+  rendered.forEach((name, i) => {
+    renameSync(
+      join(outDir, name),
+      join(outDir, `${String(i + 1).padStart(2, '0')}${suffix}.jpg`),
+    );
+  });
+}
 
 // Kayıt.
 const decks = existsSync(manifestPath)
