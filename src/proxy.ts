@@ -59,11 +59,15 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   // API, Next dahili yolları ve dosyalar (nokta içerenler) hariç her yolu eşle.
+  // `/deck` dışarıda: deck adresleri dil öneki almaz, dili deck'in kendisi
+  // belirler (bkz. `app/deck`).
+  //
   // `/studio` dışarıda: gömülü Sanity Studio dil ön eki tanımıyor,
   // `/en/studio`ya yönlendirilirse hiç açılmaz.
   //
   // `links/` (eğik çizgiyle) dışarıda ama `/links` İÇERİDE: yukarıdaki kapı
   // yalnızca tam `/links` isteğinde çalışıyor, alt yollar olduğu gibi
   // filesystem'e gidiyor. `/linksxyz` de normal akışta kalır ve temiz 404 verir.
-  matcher: '/((?!api|_next|_vercel|links/|studio(?:$|/)|.*\\..*).*)',
+  matcher:
+    '/((?!api|_next|_vercel|links/|studio(?:$|/)|deck(?:$|/)|.*\\..*).*)',
 };
