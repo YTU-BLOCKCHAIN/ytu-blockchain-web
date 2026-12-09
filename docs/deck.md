@@ -1,9 +1,10 @@
 # Deck'ler (`/deck`)
 
-Deck'ler `ytublockchain.com/deck/<slug>` adresinde yayınlanır. Sayfa tarayıcıda
-slayt slayt gezilir (oklar, klavye, telefonda kaydırma) ve PDF olarak indirilir. Slaytlar iki çözünürlükte üretilir (1600 ve 2400 px); tarayıcı ekranına uyanı seçer.
-Link mailde, mesajda ya da QR'da paylaşılır; dosya olarak göndermek gerekirse
-aynı PDF sayfadaki "PDF indir" düğmesinden alınır.
+Deck'ler `ytublockchain.com/deck/<slug>` adresinde yayınlanır. Sayfada kapak,
+başlık ve iki düğme var: **Görüntüle** PDF'i tarayıcının kendi PDF
+görüntüleyicisinde açar, **PDF indir** dosyayı indirir. Ayrı bir slayt
+görüntüleyici yok. Link mailde, mesajda ya da QR'da paylaşılır; dosya olarak
+göndermek gerekirse aynı PDF buradan alınır.
 
 Şu an yayında olanlar:
 
@@ -14,7 +15,7 @@ aynı PDF sayfadaki "PDF indir" düğmesinden alınır.
 | `/deck`                    | Hepsinin listesi        |
 
 Sayfalar arama motorlarına kapalı (`noindex`); link paylaşım önizlemesi çalışır,
-kapak olarak ilk slayt görünür.
+kapak olarak ilk sayfa (`kapak.jpg`) görünür.
 
 ## Deck eklemek ya da güncellemek
 
@@ -34,8 +35,8 @@ npm run deck:ekle -- yol/dosya.pdf \
 npm run dev                      # http://localhost:3000/deck/is-birligi-dosyasi
 ```
 
-Betik PDF'i `public/deck/<slug>/` altına kopyalar, her sayfayı görsele çevirir
-ve kaydı `content/decks.json`a yazar. Sonra her zamanki gibi commit'le ve `dev`'e
+Betik PDF'i `public/deck/<slug>/` altına kopyalar, ilk sayfayı kapak görseline
+çevirir ve kaydı `content/decks.json`a yazar. Sonra her zamanki gibi commit'le ve `dev`'e
 PR aç; `main`'e geçince Vercel yayına alır.
 
 - **Güncelleme** aynı `--slug` ile yapılır: eski sayfalar silinir, adres aynı
@@ -48,4 +49,4 @@ PR aç; `main`'e geçince Vercel yayına alır.
   kaydı sil; karşılığı olan deck'in `pair` alanını `null` yap.
 
 PDF'te tıklanabilir link olması için kaynak deck'te adresler link olarak
-yazılmış olmalı; görsel slaytlarda link çalışmaz, PDF'te çalışır.
+yazılmış olmalı.

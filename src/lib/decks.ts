@@ -17,7 +17,7 @@ export type Deck = {
   /** `public/deck/<slug>/` altındaki PDF'in adı. */
   file: string;
   pages: number;
-  /** Slayt görsellerinin piksel boyutu. */
+  /** Kapak görselinin piksel boyutu. */
   width: number;
   height: number;
   /** Diğer dildeki karşılığın slug'ı. */
@@ -92,16 +92,7 @@ export function deckPdfPath(deck: Deck): string {
   return `/deck/${deck.slug}/${deck.file}`;
 }
 
-/** 1'den başlayan sayfa numarasının görsel adresi (`/deck/x/03.jpg`). */
-export function deckSlidePath(deck: Deck, page: number): string {
-  return `/deck/${deck.slug}/${String(page).padStart(2, '0')}.jpg`;
-}
-
-/**
- * Aynı sayfanın iki genişliği (`scripts/deck-ekle.mjs` üretiyor). Tarayıcı
- * ekran genişliği ve piksel yoğunluğuna göre seçiyor.
- */
-export function deckSlideSrcSet(deck: Deck, page: number): string {
-  const name = String(page).padStart(2, '0');
-  return `/deck/${deck.slug}/${name}.jpg ${deck.width}w, /deck/${deck.slug}/${name}-2400.jpg 2400w`;
+/** İlk sayfanın görseli: liste sayfasında ve link önizlemesinde kapak. */
+export function deckCoverPath(deck: Deck): string {
+  return `/deck/${deck.slug}/kapak.jpg`;
 }
