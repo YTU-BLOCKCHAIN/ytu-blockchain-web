@@ -96,3 +96,12 @@ export function deckPdfPath(deck: Deck): string {
 export function deckSlidePath(deck: Deck, page: number): string {
   return `/deck/${deck.slug}/${String(page).padStart(2, '0')}.jpg`;
 }
+
+/**
+ * Aynı sayfanın iki genişliği (`scripts/deck-ekle.mjs` üretiyor). Tarayıcı
+ * ekran genişliği ve piksel yoğunluğuna göre seçiyor.
+ */
+export function deckSlideSrcSet(deck: Deck, page: number): string {
+  const name = String(page).padStart(2, '0');
+  return `/deck/${deck.slug}/${name}.jpg ${deck.width}w, /deck/${deck.slug}/${name}-2400.jpg 2400w`;
+}

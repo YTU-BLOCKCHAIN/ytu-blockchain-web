@@ -12,6 +12,7 @@ import {
   deckPath,
   deckPdfPath,
   deckSlidePath,
+  deckSlideSrcSet,
   decks,
   INDEX_LOCALE,
 } from '@/lib/decks';
@@ -108,6 +109,7 @@ async function DeckPage({ deck }: { deck: Deck }) {
   const pair = deck.pair ? deckBySlug(deck.pair) : undefined;
   const slides = Array.from({ length: deck.pages }, (_, i) => ({
     src: deckSlidePath(deck, i + 1),
+    srcSet: deckSlideSrcSet(deck, i + 1),
     alt: t('slideAlt', {
       title: deck.title,
       current: i + 1,
@@ -116,7 +118,7 @@ async function DeckPage({ deck }: { deck: Deck }) {
   }));
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="surface-void flex h-dvh flex-col">
       <header className="border-foreground/10 flex items-center justify-between gap-4 border-b px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-4">
           <a href={`/${deck.lang}`} aria-label={t('home')} className="shrink-0">
