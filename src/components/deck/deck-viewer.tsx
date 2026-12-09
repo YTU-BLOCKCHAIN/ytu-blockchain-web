@@ -1,19 +1,11 @@
 'use client';
 
 import { ChevronLeft, ChevronRight, Maximize } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { cn } from '@/lib/utils';
 
 type Slide = { src: string; srcSet: string; alt: string };
-
-const noop = () => () => {};
 
 type Labels = {
   prev: string;
@@ -22,12 +14,39 @@ type Labels = {
   viewer: string;
 };
 
+/** Slayt değişince yayılan olay; `#n` adresi tek doğruluk kaynağı. */
+const CHANGE_EVENT = 'deck:change';
+
+function subscribe(onChange: () => void) {
+  window.addEventListener('hashchange', onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('hashchange', onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+
+/** `#3` → 2 (sıfırdan). Geçersiz ya da yoksa ilk slayt. */
+function readIndex() {
+  const n = Number(window.location.hash.slice(1));
+  return Number.isInteger(n) && n > 0 ? n - 1 : 0;
+}
+
+const noop = () => () => {};
+
 /**
- * Slayt görünümü. Slaytlar yatay bir `scroll-snap` şeridinde: telefonda
- * kaydırma tarayıcının kendi hareketi, masaüstünde oklar, klavye (← →,
- * PageUp/PageDown, boşluk, Home/End) ve alttaki düğmeler aynı şeridi
- * kaydırıyor. Hangi slaytta olunduğu adresin sonuna `#3` gibi yazılıyor;
- * böylece belirli bir slayt link olarak paylaşılabiliyor.
+ * Slayt görünümü. Her an **tek slayt** gösteriliyor ve sahnenin ortasına
+ * oturtuluyor; yanındaki slaytlar önden yüklensin diye görünmez olarak
+ * hazır duruyor.
+ *
+ * Önceki sürüm slaytları yatay bir kaydırma şeridine diziyordu. Şerit bir
+ * slayt sınırında durmadığında (tarayıcı yakınlaştırması, trackpad, Safari)
+ * slaytın bir kenarı kesilip yanında boşluk kalıyordu. Burada kaydırma yok:
+ * geçiş yalnızca slayt numarasını değiştiriyor.
+ *
+ * Gezinme: alttaki düğmeler, klavye (← →, PageUp/PageDown, boşluk,
+ * Home/End), dokunmatik ekranda yatay kaydırma hareketi. Geçerli slayt
+ * adresin sonunda (`#3`), yani belirli bir slayt link olarak paylaşılabiliyor.
  */
 export function DeckViewer({
   slides,
@@ -41,80 +60,33 @@ export function DeckViewer({
   labels: Labels;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useState(0);
-  /*
-    Gidilmekte olan slayt. Yumuşak kaydırma sürerken `current` hâlâ eski
-    slaytı gösterir; art arda basılan oklar ondan sayarsa slayt atlanırdı.
-    Düğme ve klavye buradan sayıyor, `pending` iken kaydırma olayı hedefi
-    ezmiyor; elle kaydırmada (parmak, trackpad) hedef konumu izliyor.
-  */
-  const targetRef = useRef(0);
-  const pendingRef = useRef(false);
+  const swipeRef = useRef<{ x: number; y: number } | null>(null);
+  const total = slides.length;
+
+  const fromHash = useSyncExternalStore(subscribe, readIndex, () => 0);
+  const index = Math.min(total - 1, fromHash);
   // Tam ekran desteği yalnızca tarayıcıda bilinir (iPhone Safari'de yok).
   const canFullscreen = useSyncExternalStore(
     noop,
     () => Boolean(document.fullscreenEnabled),
     () => false,
   );
-  const total = slides.length;
 
   const go = useCallback(
-    (index: number, smooth = true) => {
-      const track = trackRef.current;
-      if (!track) return;
-      const target = Math.max(0, Math.min(total - 1, index));
-      targetRef.current = target;
-      pendingRef.current = smooth;
-      track.scrollTo({
-        left: target * track.clientWidth,
-        behavior: smooth ? 'smooth' : 'instant',
-      });
+    (target: number) => {
+      const next = Math.max(0, Math.min(total - 1, target));
+      if (next === readIndex()) return;
+      const hash = next === 0 ? '' : `#${next + 1}`;
+      history.replaceState(null, '', `${window.location.pathname}${hash}`);
+      window.dispatchEvent(new Event(CHANGE_EVENT));
     },
     [total],
   );
 
-  // Adresteki `#n` ile açılış.
-  useEffect(() => {
-    const fromHash = Number(window.location.hash.slice(1));
-    if (Number.isInteger(fromHash) && fromHash > 1) go(fromHash - 1, false);
-  }, [go]);
-
-  // Kaydırma konumundan geçerli slayt; adres de buna göre güncelleniyor.
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    let frame = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const index = Math.round(track.scrollLeft / track.clientWidth);
-        setCurrent(index);
-        if (!pendingRef.current) targetRef.current = index;
-        else if (index === targetRef.current) pendingRef.current = false;
-        const hash = index === 0 ? '' : `#${index + 1}`;
-        if (window.location.hash !== hash)
-          history.replaceState(null, '', `${window.location.pathname}${hash}`);
-      });
-    };
-    track.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      track.removeEventListener('scroll', onScroll);
-    };
-  }, []);
-
-  // Pencere boyutu değişince (döndürme, tam ekran) aynı slaytta kal.
-  useEffect(() => {
-    const onResize = () => go(targetRef.current, false);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [go]);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const from = targetRef.current;
+      const from = readIndex();
       const keys: Record<string, number> = {
         ArrowRight: from + 1,
         PageDown: from + 1,
@@ -143,55 +115,75 @@ export function DeckViewer({
 
   return (
     <div ref={frameRef} className="bg-background flex min-h-0 flex-1 flex-col">
+      {/* Sahne. `container-type: size` sayesinde slayt kutusu, sahnenin
+          genişliği ile yüksekliğinden çıkan genişliğin küçüğü kadar oluyor:
+          her pencere oranında tam 16:9, hiçbir kenarı kesilmeden ortada.
+          `touch-action`: yatay hareketi tarayıcı kaydırma sanmasın, bize
+          gelsin; dikey kaydırma ve iki parmakla yakınlaştırma serbest. */}
       <div
-        ref={trackRef}
         role="region"
         aria-roledescription="carousel"
         aria-label={labels.viewer}
-        tabIndex={0}
-        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 items-center justify-center p-3 [container-type:size] [touch-action:pan-y_pinch-zoom] sm:p-6"
+        onPointerDown={(event) => {
+          if (event.pointerType === 'mouse') return;
+          swipeRef.current = { x: event.clientX, y: event.clientY };
+        }}
+        onPointerUp={(event) => {
+          const start = swipeRef.current;
+          swipeRef.current = null;
+          if (!start) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+          go(readIndex() + (dx < 0 ? 1 : -1));
+        }}
+        onPointerCancel={() => {
+          swipeRef.current = null;
+        }}
       >
-        {slides.map((slide, index) => (
-          <div
-            key={slide.src}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={slide.alt}
-            className="flex w-full shrink-0 snap-center items-center justify-center p-3 [container-type:size] sm:p-6"
-          >
-            {/* Görselin kutusu slaytın kendisi kadar: genişlik, alanın
-                genişliği ile yüksekliğinden çıkan genişliğin küçüğü (`cq`
-                birimleri bu kutunun iç ölçüsü). `object-contain` ile tam alan
-                kaplayan bir kutu, oran farklı olunca slaytın yanında boşluk
-                bırakıyor ve slayt kesilmiş gibi görünüyordu.
-
-                Düz `<img>`: dosyalar zaten boyutlandırılmış statik JPEG'ler,
-                görsel optimizasyonundan geçirmenin kazancı yok. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={slide.src}
-              srcSet={slide.srcSet}
-              sizes="100vw"
-              alt={slide.alt}
-              width={width}
-              height={height}
-              loading={index < 2 ? 'eager' : 'lazy'}
-              decoding="async"
-              style={{
-                width: `min(100cqw, calc(100cqh * ${width} / ${height}))`,
-                aspectRatio: `${width} / ${height}`,
-              }}
-              className="h-auto max-w-none shadow-[0_0_0_1px_rgb(255_255_255/0.08)]"
-            />
-          </div>
-        ))}
+        <div
+          className="relative shrink-0 shadow-[0_0_0_1px_rgb(255_255_255/0.08)]"
+          style={{
+            width: `min(100cqw, calc(100cqh * ${width} / ${height}))`,
+            aspectRatio: `${width} / ${height}`,
+          }}
+        >
+          {slides.map((slide, i) => {
+            // Yalnız geçerli slayt ve iki komşusu sayfada: komşular görünmez
+            // ama yüklenmiş olur, geçiş anında boş kare görünmez.
+            if (Math.abs(i - index) > 1) return null;
+            const current = i === index;
+            return (
+              /* Düz `<img>`: dosyalar zaten boyutlandırılmış statik JPEG'ler,
+                 görsel optimizasyonundan geçirmenin kazancı yok. */
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                key={slide.src}
+                src={slide.src}
+                srcSet={slide.srcSet}
+                sizes="100vw"
+                alt={current ? slide.alt : ''}
+                aria-hidden={current ? undefined : true}
+                width={width}
+                height={height}
+                decoding="async"
+                draggable={false}
+                className={cn(
+                  'absolute inset-0 h-full w-full select-none',
+                  !current && 'invisible',
+                )}
+              />
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex items-center justify-center gap-3 px-4 py-3">
         <button
           type="button"
-          onClick={() => go(targetRef.current - 1)}
-          disabled={current === 0}
+          onClick={() => go(readIndex() - 1)}
+          disabled={index === 0}
           aria-label={labels.prev}
           className={buttonClass}
         >
@@ -201,12 +193,12 @@ export function DeckViewer({
           aria-live="polite"
           className="min-w-16 text-center text-sm tabular-nums"
         >
-          {current + 1} / {total}
+          {index + 1} / {total}
         </span>
         <button
           type="button"
-          onClick={() => go(targetRef.current + 1)}
-          disabled={current === total - 1}
+          onClick={() => go(readIndex() + 1)}
+          disabled={index === total - 1}
           aria-label={labels.next}
           className={buttonClass}
         >
