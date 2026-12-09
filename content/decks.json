@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "is-birligi-dosyasi",
+    "lang": "tr",
+    "title": "İş Birliği Dosyası 2026–2027",
+    "description": "YTÜ Blockchain Topluluğu'nun sponsor ve partnerler için hazırladığı tanıtım dosyası.",
+    "file": "YTU-Blockchain-Is-Birligi-Dosyasi-2026-2027-TR.pdf",
+    "pages": 18,
+    "width": 1600,
+    "height": 900,
+    "updated": "2026-12-09",
+    "pair": "partnership-deck"
+  },
+  {
+    "slug": "partnership-deck",
+    "lang": "en",
+    "title": "Partnership Deck 2026–2027",
+    "description": "YTU Blockchain's introduction for sponsors and partners.",
+    "file": "YTU-Blockchain-Partnership-Deck-2026-2027-EN.pdf",
+    "pages": 18,
+    "width": 1600,
+    "height": 900,
+    "updated": "2026-12-09",
+    "pair": "is-birligi-dosyasi"
+  }
+]
