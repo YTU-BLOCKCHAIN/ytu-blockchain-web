@@ -627,5 +627,18 @@
       "next": "Sonraki sticker",
       "slideLabel": "{index}. sticker"
     }
+  },
+  "Sunum": {
+    "indexTitle": "Sunumlar",
+    "indexIntro": "YTÜ Blockchain Topluluğu'nun paylaştığı sunumlar. Her biri tarayıcıda açılır ya da PDF olarak indirilebilir.",
+    "open": "Aç",
+    "download": "PDF indir",
+    "prev": "Önceki slayt",
+    "next": "Sonraki slayt",
+    "fullscreen": "Tam ekran",
+    "slides": "{count} slayt",
+    "slideAlt": "{title}, slayt {current} / {total}",
+    "viewerLabel": "Slaytlar",
+    "home": "YTÜ Blockchain ana sayfa"
   }
 }
