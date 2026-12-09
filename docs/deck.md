@@ -1,7 +1,7 @@
 # Deck'ler (`/deck`)
 
 Deck'ler `ytublockchain.com/deck/<slug>` adresinde yayınlanır. Sayfa tarayıcıda
-slayt slayt gezilir (oklar, klavye, telefonda kaydırma) ve PDF olarak indirilir.
+slayt slayt gezilir (oklar, klavye, telefonda kaydırma) ve PDF olarak indirilir. Slaytlar iki çözünürlükte üretilir (1600 ve 2400 px); tarayıcı ekranına uyanı seçer.
 Link mailde, mesajda ya da QR'da paylaşılır; dosya olarak göndermek gerekirse
 aynı PDF sayfadaki "PDF indir" düğmesinden alınır.
 
