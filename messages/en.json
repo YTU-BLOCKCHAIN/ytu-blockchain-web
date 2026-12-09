@@ -631,14 +631,9 @@
   "Deck": {
     "indexTitle": "Decks",
     "indexIntro": "Decks shared by YTU Blockchain. Each one opens in the browser or can be downloaded as a PDF.",
-    "open": "Open",
+    "view": "View",
     "download": "Download PDF",
-    "prev": "Previous slide",
-    "next": "Next slide",
-    "fullscreen": "Full screen",
     "slides": "{count} slides",
-    "slideAlt": "{title}, slide {current} of {total}",
-    "viewerLabel": "Slides",
     "home": "YTU Blockchain home page"
   }
 }

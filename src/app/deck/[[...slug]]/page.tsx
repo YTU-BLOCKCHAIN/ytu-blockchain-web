@@ -1,18 +1,16 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { ArrowUpRight, Download } from 'lucide-react';
+import { Download, Eye } from 'lucide-react';
 
 import { Logo } from '@/components/logo';
-import { DeckViewer } from '@/components/deck/deck-viewer';
 import { ogLocales, siteConfig } from '@/lib/site';
 import {
   type Deck,
   deckBySlug,
+  deckCoverPath,
   deckPath,
   deckPdfPath,
-  deckSlidePath,
-  deckSlideSrcSet,
   decks,
   INDEX_LOCALE,
 } from '@/lib/decks';
@@ -70,7 +68,7 @@ export async function generateMetadata({
 
   const title = `${deck.title} · ${siteConfig.name}`;
   const image = {
-    url: deckSlidePath(deck, 1),
+    url: deckCoverPath(deck),
     width: deck.width,
     height: deck.height,
     alt: deck.title,
@@ -104,63 +102,90 @@ export async function generateMetadata({
 const actionClass =
   'focus-visible:ring-ring inline-flex h-9 items-center gap-2 border border-foreground/15 px-3 text-sm font-medium transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:outline-none';
 
-async function DeckPage({ deck }: { deck: Deck }) {
+/** Kapak, başlık ve iki düğme: PDF'i tarayıcıda aç ya da indir. */
+async function DeckCard({
+  deck,
+  heading: Heading,
+}: {
+  deck: Deck;
+  heading: 'h1' | 'h2';
+}) {
+  /* Kart deck'in kendi dilinde: liste sayfasında EN deck'in düğmeleri de
+     İngilizce. */
   const t = await getTranslations({ locale: deck.lang, namespace: 'Deck' });
-  const pair = deck.pair ? deckBySlug(deck.pair) : undefined;
-  const slides = Array.from({ length: deck.pages }, (_, i) => ({
-    src: deckSlidePath(deck, i + 1),
-    srcSet: deckSlideSrcSet(deck, i + 1),
-    alt: t('slideAlt', {
-      title: deck.title,
-      current: i + 1,
-      total: deck.pages,
-    }),
-  }));
-
+  const pdf = deckPdfPath(deck);
   return (
-    <div className="surface-void flex h-dvh flex-col">
-      <header className="border-foreground/10 flex items-center justify-between gap-4 border-b px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-4">
-          <a href={`/${deck.lang}`} aria-label={t('home')} className="shrink-0">
-            <Logo className="h-5" />
-          </a>
-          <h1 className="truncate text-sm font-medium max-sm:hidden">
-            {deck.title}
-          </h1>
+    <div
+      lang={deck.lang}
+      className="border-foreground/10 flex w-full flex-col border"
+    >
+      <a href={pdf} target="_blank" rel="noopener" tabIndex={-1}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={deckCoverPath(deck)}
+          alt=""
+          width={deck.width}
+          height={deck.height}
+          className="w-full"
+          style={{ aspectRatio: `${deck.width} / ${deck.height}` }}
+        />
+      </a>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <Heading className="font-medium">{deck.title}</Heading>
+          <span className="text-muted-foreground text-xs uppercase">
+            {deck.lang}
+          </span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {pair && (
-            <a
-              href={deckPath(pair)}
-              lang={pair.lang}
-              hrefLang={pair.lang}
-              className={actionClass}
-            >
-              {languageName[pair.lang]}
-            </a>
-          )}
+        {deck.description && (
+          <p className="text-muted-foreground text-sm">{deck.description}</p>
+        )}
+        <p className="text-muted-foreground text-sm">
+          {t('slides', { count: deck.pages })}
+        </p>
+        <div className="mt-auto flex flex-wrap gap-2">
           <a
-            href={deckPdfPath(deck)}
-            download={deck.file}
+            href={pdf}
+            target="_blank"
+            rel="noopener"
             className={`${actionClass} bg-action text-action-foreground hover:bg-action/90 border-transparent`}
           >
+            <Eye className="size-4" />
+            {t('view')}
+          </a>
+          <a href={pdf} download={deck.file} className={actionClass}>
             <Download className="size-4" />
             {t('download')}
           </a>
         </div>
-      </header>
-      <DeckViewer
-        slides={slides}
-        width={deck.width}
-        height={deck.height}
-        labels={{
-          prev: t('prev'),
-          next: t('next'),
-          fullscreen: t('fullscreen'),
-          viewer: t('viewerLabel'),
-        }}
-      />
+      </div>
     </div>
+  );
+}
+
+async function DeckPage({ deck }: { deck: Deck }) {
+  const t = await getTranslations({ locale: deck.lang, namespace: 'Deck' });
+  const pair = deck.pair ? deckBySlug(deck.pair) : undefined;
+
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-12 sm:px-6">
+      <div className="flex items-center justify-between gap-4">
+        <a href={`/${deck.lang}`} aria-label={t('home')} className="w-fit">
+          <Logo className="h-6" />
+        </a>
+        {pair && (
+          <a
+            href={deckPath(pair)}
+            lang={pair.lang}
+            hrefLang={pair.lang}
+            className={actionClass}
+          >
+            {languageName[pair.lang]}
+          </a>
+        )}
+      </div>
+      <DeckCard deck={deck} heading="h1" />
+    </main>
   );
 }
 
@@ -178,47 +203,8 @@ async function IndexPage() {
       </div>
       <ul className="grid gap-4 sm:grid-cols-2">
         {decks.map((deck) => (
-          <li
-            key={deck.slug}
-            lang={deck.lang}
-            className="border-foreground/10 flex flex-col border"
-          >
-            <a href={deckPath(deck)} className="group block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={deckSlidePath(deck, 1)}
-                alt=""
-                width={deck.width}
-                height={deck.height}
-                loading="lazy"
-                className="aspect-video w-full object-cover"
-              />
-            </a>
-            <div className="flex flex-1 flex-col gap-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="font-medium">{deck.title}</h2>
-                <span className="text-muted-foreground text-xs uppercase">
-                  {deck.lang}
-                </span>
-              </div>
-              <p className="text-muted-foreground text-sm">
-                {t('slides', { count: deck.pages })}
-              </p>
-              <div className="mt-auto flex gap-2">
-                <a href={deckPath(deck)} className={actionClass}>
-                  {t('open')}
-                  <ArrowUpRight className="size-4" />
-                </a>
-                <a
-                  href={deckPdfPath(deck)}
-                  download={deck.file}
-                  className={actionClass}
-                >
-                  <Download className="size-4" />
-                  PDF
-                </a>
-              </div>
-            </div>
+          <li key={deck.slug} className="flex">
+            <DeckCard deck={deck} heading="h2" />
           </li>
         ))}
       </ul>
