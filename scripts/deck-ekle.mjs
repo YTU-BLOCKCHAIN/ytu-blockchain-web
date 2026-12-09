@@ -7,12 +7,12 @@
  *     [--pair partnership-deck]
  *
  * Yaptıkları:
- *   1. PDF'i `public/deck/<slug>/` altına kopyalar (indirme düğmesi bunu verir).
- *   2. Her sayfayı JPEG'e çevirir (`01.jpg`, `02.jpg`, ...). Tarayıcıdaki
- *      slayt görünümü bu görselleri gösterir; PDF gömmek telefonlarda (iOS)
- *      yalnızca ilk sayfayı gösteriyordu.
+ *   1. PDF'i `public/deck/<slug>/` altına kopyalar. Sayfadaki "Görüntüle"
+ *      düğmesi bu PDF'i tarayıcıda açar, "PDF indir" indirir.
+ *   2. İlk sayfayı kapak görseline çevirir (`kapak.jpg`): liste sayfasında ve
+ *      link önizlemesinde (WhatsApp, LinkedIn, mail) görünür.
  *   3. `content/decks.json` içindeki kaydı ekler ya da günceller. Aynı slug
- *      ile tekrar çalıştırmak eski görselleri silip yenisini koyar, adres
+ *      ile tekrar çalıştırmak eski dosyaları silip yenisini koyar, adres
  *      değişmez: paylaşılmış linkler güncel deck'i açmaya devam eder.
  *
  * `--pair`: deck'in diğer dildeki karşılığı. İki kayıt birbirini işaret eder,
@@ -26,9 +26,7 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -39,14 +37,8 @@ import { parseArgs } from 'node:util';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = join(root, 'content', 'decks.json');
 
-/**
- * Her sayfa iki genişlikte üretilir: `01.jpg` (1600 px, telefon ve normal
- * ekran) ve `01-2400.jpg` (büyük ve yüksek yoğunluklu ekranlar). Tarayıcı
- * `srcset` ile ekranına uyanı seçer; tek 1600 px görsel 2560 px'lik bir
- * ekranda büyütülüp bulanıklaşıyordu.
- */
+/** Kapak görselinin genişliği (link önizlemeleri için yeterli). */
 const IMAGE_WIDTH = 1600;
-const LARGE_WIDTH = 2400;
 
 function fail(message) {
   console.error(`\n✗ ${message}\n`);
@@ -108,36 +100,22 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 copyFileSync(pdfPath, join(outDir, fileName));
 
-for (const [width, suffix, quality] of [
-  [IMAGE_WIDTH, '', 82],
-  [LARGE_WIDTH, `-${LARGE_WIDTH}`, 78],
-]) {
-  run('pdftoppm', [
-    '-jpeg',
-    '-jpegopt',
-    `quality=${quality},optimize=y,progressive=y`,
-    '-scale-to-x',
-    String(width),
-    '-scale-to-y',
-    '-1',
-    pdfPath,
-    join(outDir, 'sayfa'),
-  ]);
-
-  // pdftoppm sıfır dolgusunu sayfa sayısına göre seçiyor (`sayfa-1`,
-  // `sayfa-01`); adresler her zaman iki haneli olsun.
-  const rendered = readdirSync(outDir)
-    .filter((name) => name.startsWith('sayfa-') && name.endsWith('.jpg'))
-    .sort((a, b) => Number(/\d+/.exec(a)[0]) - Number(/\d+/.exec(b)[0]));
-  if (rendered.length !== pages)
-    fail(`${pages} sayfa bekleniyordu, ${rendered.length} görsel üretildi.`);
-  rendered.forEach((name, i) => {
-    renameSync(
-      join(outDir, name),
-      join(outDir, `${String(i + 1).padStart(2, '0')}${suffix}.jpg`),
-    );
-  });
-}
+run('pdftoppm', [
+  '-jpeg',
+  '-jpegopt',
+  'quality=82,optimize=y,progressive=y',
+  '-f',
+  '1',
+  '-l',
+  '1',
+  '-singlefile',
+  '-scale-to-x',
+  String(IMAGE_WIDTH),
+  '-scale-to-y',
+  '-1',
+  pdfPath,
+  join(outDir, 'kapak'),
+]);
 
 // Kayıt.
 const decks = existsSync(manifestPath)
@@ -167,7 +145,7 @@ next.sort((a, b) => a.slug.localeCompare(b.slug));
 writeFileSync(manifestPath, `${JSON.stringify(next, null, 2)}\n`);
 
 console.log(
-  `\n✓ /deck/${slug} hazır: ${pages} slayt, PDF ${fileName}.\n` +
+  `\n✓ /deck/${slug} hazır: ${pages} sayfa, PDF ${fileName}.\n` +
     `  Yerelde bak: npm run dev → http://localhost:3000/deck/${slug}\n` +
     `  Yayına almak için dalı commit'leyip dev'e PR aç (CONTRIBUTING.md).\n`,
 );
