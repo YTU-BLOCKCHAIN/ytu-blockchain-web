@@ -143,9 +143,10 @@ export function EventsHero({ events }: { events: EventsQueryResult }) {
  * Yaklaşan ve geçmiş etkinlikler.
  *
  * Ayrım her çizimde "bugün"e göre yapılıyor; sayfa önbellekte en fazla
- * `lib/events.ts`teki `revalidate` kadar kalıyor, yani biten bir etkinlik
- * birkaç dakika içinde geçmişe iner. Yaklaşanlar en yakından uzağa dizilir
- * (sorgu yeniden eskiye getiriyor, burada ters çevriliyor).
+ * `lib/cache.ts`teki süre (bir gün) kadar kalıyor, yani webhook gelmeyen bir
+ * günde biten etkinlik en geç ertesi gün geçmişe iner. Yaklaşanlar en
+ * yakından uzağa dizilir (sorgu yeniden eskiye getiriyor, burada ters
+ * çevriliyor).
  */
 export function EventsList({
   events,
