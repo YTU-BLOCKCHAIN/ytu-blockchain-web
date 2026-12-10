@@ -71,8 +71,7 @@ const nextConfig: NextConfig = {
       // Roadmap. YTU MINT workspace'inde duruyor, alan adı bu yüzden farklı.
       {
         source: '/dev-roadmap',
-        destination:
-          'https://mire-math-90b.notion.site/Developer-Roadmap-403157721a4c8158a7a8d94eff1aa340',
+        destination: 'https://ytu-blockchain.notion.site/dev-roadmap',
         permanent: false,
       },
       {
