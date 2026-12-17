@@ -47,6 +47,27 @@ export async function generateMetadata({
   };
 }
 
+/*
+  Yalnızca desteklenen diller (`tr`, `en`).
+
+  Bilinmeyen bir "dil" de bu segmente düşebiliyor: noktalı yollar
+  (`/wp-login.php`, `/.env`, `/xmlrpc.php`) proxy matcher'ının dışında
+  kaldığı için next-intl'e uğramadan `[locale]` olarak eşleşiyor. Kilit
+  olmadan bunlar ilk istekte render edilip 404 olarak ISR önbelleğine
+  yazılıyordu — tarayıcı botlarının denediği her yeni yol = yeni bir ISR write
+  (Vercel Hobby kotası).
+
+  Kilit (`export const dynamicParams = false`) BİLEREK burada değil, dil
+  dışında parametresi olmayan her sayfada tek tek duruyor. Next 16'da bir
+  segmentteki `false` bütün alt route'lara yayılıyor ve alt sayfada `true`
+  yazmak onu geri almıyor (`next/dist/build/static-paths/app.js` →
+  "dynamic params should be allowed to be granular per segment" TODO'su).
+  Burada dursaydı `events/[slug]` ve `blog/[slug]` de kilitlenir, derlemeden
+  sonra yayınlanan etkinlik/yazı yeni bir deploy'a kadar 404 verirdi.
+
+  `[locale]` altına slug'sız yeni bir sayfa eklenirse ona da
+  `export const dynamicParams = false;` eklenmeli.
+*/
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }

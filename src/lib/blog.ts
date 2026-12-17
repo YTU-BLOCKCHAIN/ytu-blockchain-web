@@ -1,6 +1,7 @@
 import { hasLocale, type Locale } from 'next-intl';
 
 import { routing } from '@/i18n/routing';
+import { CONTENT_REVALIDATE_SECONDS } from '@/lib/cache';
 import { sanityClient } from '@/sanity/lib/client';
 import { postQuery, postRoutesQuery, postsQuery } from '@/sanity/queries';
 
@@ -19,9 +20,11 @@ export const POST_TAG = 'post';
  * - **`revalidate` yalnızca emniyet ağı:** bir webhook teslimatı düşerse içerik
  *   en fazla bu kadar bayat kalır. Webhook geldiğine göre kısa tutmanın anlamı
  *   yok; her ziyaret sonrası yeniden sorgulamak ücretsiz plan kotasını boşuna
- *   yiyor.
+ *   yiyor. Süre ve gerekçesi: `src/lib/cache.ts`.
  */
-const POST_CACHE = { next: { tags: [POST_TAG], revalidate: 300 } };
+const POST_CACHE = {
+  next: { tags: [POST_TAG], revalidate: CONTENT_REVALIDATE_SECONDS },
+};
 
 export async function getPosts(language: Locale) {
   return sanityClient.fetch(postsQuery, { language }, POST_CACHE);
