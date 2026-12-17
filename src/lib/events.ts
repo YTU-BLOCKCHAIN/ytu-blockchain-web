@@ -2,29 +2,61 @@ import type { Locale } from 'next-intl';
 
 import type { SanityImageSource } from '@sanity/image-url';
 
+import { CONTENT_REVALIDATE_SECONDS } from '@/lib/cache';
 import { sanityClient } from '@/sanity/lib/client';
 import { imageUrlByWidth } from '@/sanity/lib/image';
 import { eventQuery, eventRoutesQuery, eventsQuery } from '@/sanity/queries';
 
-/**
- * Etkinlik sorgularının cache etiketi. `src/app/api/revalidate/route.ts` da bu
- * sabiti kullanıyor (gerekçe: `src/lib/blog.ts` → `POST_TAG`).
- */
-export const EVENT_TAG = 'event';
+/*
+  Etkinlik sorgularının cache etiketleri. `src/app/api/revalidate/route.ts` da
+  bu sabitleri kullanıyor (gerekçe: `src/lib/blog.ts` → `POST_TAG`).
 
-/** Tazelik blog ile aynı iki katmanlı düzende; ayrıntı `src/lib/blog.ts`. */
-const EVENT_CACHE = { next: { tags: [EVENT_TAG], revalidate: 300 } };
+  Liste ile detay ayrı etiketli: bir etkinlik düzenlendiğinde yalnızca
+  listeler (ana sayfa, `/events`, site haritası) ve O etkinliğin sayfası
+  tazeleniyor — eskiden tek etiket bütün detay sayfalarını (169 kayıt × 2 dil)
+  geçersiz kılıyor, her biri ziyaret edildikçe yeniden üretilip ISR'a
+  yazılıyordu.
+
+  - `EVENT_TAG`: listeler ve adres listesi.
+  - `eventTag(slug)`: tek bir etkinliğin detayı.
+  - `EVENT_DETAIL_TAG`: bütün detaylar — kurum (`partner`) değişince ya da
+    webhook hangi etkinliğin değiştiğini söylemezse.
+
+  Bilinen boşluk: detay sayfası aynı serideki diğer etkinlikleri de listeliyor;
+  bir etkinliğin adı/tarihi değişince kardeşlerinin sayfasındaki seri listesi
+  webhook'la değil, `CONTENT_REVALIDATE_SECONDS` dolunca tazelenir.
+*/
+export const EVENT_TAG = 'event';
+export const EVENT_DETAIL_TAG = 'event-detail';
+
+export function eventTag(slug: string) {
+  return `event:${slug}`;
+}
+
+/** Tazelik blog ile aynı iki katmanlı düzende; ayrıntı `src/lib/cache.ts`. */
+const EVENT_LIST_CACHE = {
+  next: { tags: [EVENT_TAG], revalidate: CONTENT_REVALIDATE_SECONDS },
+};
 
 export async function getEvents() {
-  return sanityClient.fetch(eventsQuery, {}, EVENT_CACHE);
+  return sanityClient.fetch(eventsQuery, {}, EVENT_LIST_CACHE);
 }
 
 export async function getEvent(slug: string) {
-  return sanityClient.fetch(eventQuery, { slug }, EVENT_CACHE);
+  return sanityClient.fetch(
+    eventQuery,
+    { slug },
+    {
+      next: {
+        tags: [eventTag(slug), EVENT_DETAIL_TAG],
+        revalidate: CONTENT_REVALIDATE_SECONDS,
+      },
+    },
+  );
 }
 
 export async function getEventRoutes() {
-  return sanityClient.fetch(eventRoutesQuery, {}, EVENT_CACHE);
+  return sanityClient.fetch(eventRoutesQuery, {}, EVENT_LIST_CACHE);
 }
 
 /**

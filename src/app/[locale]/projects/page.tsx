@@ -8,6 +8,10 @@ import {
 } from '@/components/projects/projects-grid';
 import { buildMetadata } from '@/lib/metadata';
 
+// Bilinmeyen dil ISR önbelleğine yazılmadan 404 alır; gerekçe ve neden
+// layout'ta olmadığı: `[locale]/layout.tsx`.
+export const dynamicParams = false;
+
 export async function generateMetadata({
   params,
 }: {

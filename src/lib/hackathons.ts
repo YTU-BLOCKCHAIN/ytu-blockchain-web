@@ -1,3 +1,4 @@
+import { CONTENT_REVALIDATE_SECONDS } from '@/lib/cache';
 import { sanityClient } from '@/sanity/lib/client';
 import { hackathonsQuery } from '@/sanity/queries';
 
@@ -11,9 +12,12 @@ export const HACKATHON_TAG = 'hackathon';
 /**
  * Tazelik blog ile aynı iki katmanlı düzende: asıl yol webhook (kayıt
  * yayınlanınca etiket geçersizleşir), `revalidate` yalnızca bir teslimat
- * düşerse devreye giren emniyet ağı. Ayrıntı: `src/lib/blog.ts`.
+ * düşerse devreye giren emniyet ağı. Ayrıntı: `src/lib/blog.ts`, süre:
+ * `src/lib/cache.ts`.
  */
-const HACKATHON_CACHE = { next: { tags: [HACKATHON_TAG], revalidate: 300 } };
+const HACKATHON_CACHE = {
+  next: { tags: [HACKATHON_TAG], revalidate: CONTENT_REVALIDATE_SECONDS },
+};
 
 export async function getHackathons() {
   return sanityClient.fetch(hackathonsQuery, {}, HACKATHON_CACHE);
